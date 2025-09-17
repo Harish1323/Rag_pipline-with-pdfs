@@ -1,0 +1,663 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Document Search RAG System</title>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            color: #333;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 30px;
+            color: white;
+        }
+
+        .header h1 {
+            font-size: 2.5rem;
+            margin-bottom: 10px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+        }
+
+        .header p {
+            font-size: 1.1rem;
+            opacity: 0.9;
+        }
+
+        .main-content {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 30px;
+            margin-bottom: 30px;
+        }
+
+        .card {
+            background: white;
+            border-radius: 15px;
+            padding: 25px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+        }
+
+        .card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 15px 40px rgba(0,0,0,0.15);
+        }
+
+        .card h2 {
+            color: #4a5568;
+            margin-bottom: 20px;
+            font-size: 1.5rem;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .upload-area {
+            border: 3px dashed #cbd5e0;
+            border-radius: 10px;
+            padding: 40px 20px;
+            text-align: center;
+            transition: all 0.3s ease;
+            cursor: pointer;
+            background: #f7fafc;
+        }
+
+        .upload-area:hover, .upload-area.dragover {
+            border-color: #667eea;
+            background: #edf2f7;
+        }
+
+        .upload-area i {
+            font-size: 3rem;
+            color: #667eea;
+            margin-bottom: 15px;
+        }
+
+        .upload-area p {
+            color: #718096;
+            margin-bottom: 10px;
+        }
+
+        .upload-area .file-input {
+            display: none;
+        }
+
+        .btn {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 1rem;
+            font-weight: 600;
+            transition: all 0.3s ease;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(0,0,0,0.2);
+        }
+
+        .btn:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .search-section {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+
+        .search-input {
+            padding: 15px;
+            border: 2px solid #e2e8f0;
+            border-radius: 8px;
+            font-size: 1rem;
+            transition: border-color 0.3s ease;
+            resize: vertical;
+            min-height: 60px;
+        }
+
+        .search-input:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+        }
+
+        .chat-container {
+            background: white;
+            border-radius: 15px;
+            padding: 25px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+            max-height: 600px;
+            overflow-y: auto;
+        }
+
+        .chat-container h2 {
+            color: #4a5568;
+            margin-bottom: 20px;
+            font-size: 1.5rem;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .chat-messages {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+
+        .message {
+            padding: 15px;
+            border-radius: 10px;
+            max-width: 80%;
+        }
+
+        .message.user {
+            background: #667eea;
+            color: white;
+            align-self: flex-end;
+        }
+
+        .message.assistant {
+            background: #f7fafc;
+            border: 1px solid #e2e8f0;
+            align-self: flex-start;
+        }
+
+        .message .timestamp {
+            font-size: 0.8rem;
+            opacity: 0.7;
+            margin-bottom: 5px;
+        }
+
+        .sources {
+            margin-top: 15px;
+            padding: 15px;
+            background: #f8f9fa;
+            border-radius: 8px;
+            border-left: 4px solid #667eea;
+        }
+
+        .sources h4 {
+            color: #4a5568;
+            margin-bottom: 10px;
+            font-size: 1rem;
+        }
+
+        .source-item {
+            background: white;
+            padding: 10px;
+            margin: 8px 0;
+            border-radius: 6px;
+            border: 1px solid #e2e8f0;
+        }
+
+        .source-item .filename {
+            font-weight: 600;
+            color: #667eea;
+        }
+
+        .source-item .page {
+            color: #718096;
+            font-size: 0.9rem;
+        }
+
+        .source-item .preview {
+            margin-top: 8px;
+            font-size: 0.9rem;
+            color: #4a5568;
+            font-style: italic;
+        }
+
+        .status {
+            padding: 10px;
+            border-radius: 8px;
+            margin: 10px 0;
+            font-weight: 500;
+        }
+
+        .status.success {
+            background: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+        }
+
+        .status.error {
+            background: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+        }
+
+        .status.info {
+            background: #d1ecf1;
+            color: #0c5460;
+            border: 1px solid #bee5eb;
+        }
+
+        .loading {
+            display: none;
+            text-align: center;
+            padding: 20px;
+        }
+
+        .loading i {
+            font-size: 2rem;
+            color: #667eea;
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .documents-list {
+            margin-top: 20px;
+        }
+
+        .document-item {
+            background: #f8f9fa;
+            padding: 15px;
+            margin: 10px 0;
+            border-radius: 8px;
+            border: 1px solid #e2e8f0;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .document-info {
+            flex: 1;
+        }
+
+        .document-name {
+            font-weight: 600;
+            color: #4a5568;
+        }
+
+        .document-meta {
+            font-size: 0.9rem;
+            color: #718096;
+            margin-top: 5px;
+        }
+
+        .clear-btn {
+            background: #e53e3e;
+            color: white;
+            border: none;
+            padding: 8px 16px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 0.9rem;
+            transition: all 0.3s ease;
+        }
+
+        .clear-btn:hover {
+            background: #c53030;
+        }
+
+        @media (max-width: 768px) {
+            .main-content {
+                grid-template-columns: 1fr;
+                gap: 20px;
+            }
+
+            .header h1 {
+                font-size: 2rem;
+            }
+
+            .container {
+                padding: 15px;
+            }
+
+            .card {
+                padding: 20px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1><i class="fas fa-search"></i> Document Search RAG System</h1>
+            <p>Upload PDF documents and ask questions to get intelligent answers with source references</p>
+        </div>
+
+        <div class="main-content">
+            <!-- Document Upload Section -->
+            <div class="card">
+                <h2><i class="fas fa-upload"></i> Upload Documents</h2>
+                <div class="upload-area" id="uploadArea">
+                    <i class="fas fa-cloud-upload-alt"></i>
+                    <p><strong>Drag & Drop PDF files here</strong></p>
+                    <p>or click to browse</p>
+                    <input type="file" id="fileInput" class="file-input" accept=".pdf" multiple>
+                </div>
+                <button class="btn" id="uploadBtn" style="margin-top: 15px; width: 100%;">
+                    <i class="fas fa-upload"></i> Process Documents
+                </button>
+                
+                <div id="uploadStatus"></div>
+                
+                <div class="documents-list" id="documentsList">
+                    <h3 style="margin: 20px 0 15px 0; color: #4a5568;">Uploaded Documents</h3>
+                    <div id="documentsContainer"></div>
+                </div>
+            </div>
+
+            <!-- Search Section -->
+            <div class="card">
+                <h2><i class="fas fa-comments"></i> Ask Questions</h2>
+                <div class="search-section">
+                    <textarea 
+                        class="search-input" 
+                        id="questionInput" 
+                        placeholder="Ask a question about your uploaded documents..."
+                        rows="3"
+                    ></textarea>
+                    <button class="btn" id="searchBtn">
+                        <i class="fas fa-search"></i> Ask Question
+                    </button>
+                </div>
+                
+                <div id="searchStatus"></div>
+            </div>
+        </div>
+
+        <!-- Chat Results Section -->
+        <div class="chat-container" id="chatContainer">
+            <h2><i class="fas fa-history"></i> Conversation History</h2>
+            <div class="chat-messages" id="chatMessages">
+                <div class="message assistant">
+                    <div class="timestamp">Welcome!</div>
+                    <div>Hello! I'm your document search assistant. Upload some PDF documents and ask me questions about them. I'll provide answers with source references from your documents.</div>
+                </div>
+            </div>
+            
+            <div class="loading" id="loading">
+                <i class="fas fa-spinner"></i>
+                <p>Processing your question...</p>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        class DocumentSearchApp {
+            constructor() {
+                this.initializeElements();
+                this.bindEvents();
+                this.loadDocuments();
+            }
+
+            initializeElements() {
+                this.uploadArea = document.getElementById('uploadArea');
+                this.fileInput = document.getElementById('fileInput');
+                this.uploadBtn = document.getElementById('uploadBtn');
+                this.uploadStatus = document.getElementById('uploadStatus');
+                this.documentsContainer = document.getElementById('documentsContainer');
+                this.questionInput = document.getElementById('questionInput');
+                this.searchBtn = document.getElementById('searchBtn');
+                this.searchStatus = document.getElementById('searchStatus');
+                this.chatMessages = document.getElementById('chatMessages');
+                this.loading = document.getElementById('loading');
+            }
+
+            bindEvents() {
+                // File upload events
+                this.uploadArea.addEventListener('click', () => this.fileInput.click());
+                this.uploadArea.addEventListener('dragover', this.handleDragOver.bind(this));
+                this.uploadArea.addEventListener('dragleave', this.handleDragLeave.bind(this));
+                this.uploadArea.addEventListener('drop', this.handleDrop.bind(this));
+                this.fileInput.addEventListener('change', this.handleFileSelect.bind(this));
+                this.uploadBtn.addEventListener('click', this.uploadDocuments.bind(this));
+
+                // Search events
+                this.searchBtn.addEventListener('click', this.askQuestion.bind(this));
+                this.questionInput.addEventListener('keypress', (e) => {
+                    if (e.key === 'Enter' && !e.shiftKey) {
+                        e.preventDefault();
+                        this.askQuestion();
+                    }
+                });
+            }
+
+            handleDragOver(e) {
+                e.preventDefault();
+                this.uploadArea.classList.add('dragover');
+            }
+
+            handleDragLeave(e) {
+                e.preventDefault();
+                this.uploadArea.classList.remove('dragover');
+            }
+
+            handleDrop(e) {
+                e.preventDefault();
+                this.uploadArea.classList.remove('dragover');
+                const files = Array.from(e.dataTransfer.files).filter(file => file.type === 'application/pdf');
+                this.handleFiles(files);
+            }
+
+            handleFileSelect(e) {
+                const files = Array.from(e.target.files);
+                this.handleFiles(files);
+            }
+
+            handleFiles(files) {
+                if (files.length === 0) return;
+                
+                this.selectedFiles = files;
+                this.uploadBtn.disabled = false;
+                this.uploadBtn.innerHTML = `<i class="fas fa-upload"></i> Process ${files.length} Document${files.length > 1 ? 's' : ''}`;
+                
+                // Show selected files
+                this.showSelectedFiles(files);
+            }
+
+            showSelectedFiles(files) {
+                const fileList = files.map(file => 
+                    `<div style="margin: 5px 0; padding: 8px; background: #f0f4ff; border-radius: 4px; font-size: 0.9rem;">
+                        <i class="fas fa-file-pdf" style="color: #e53e3e;"></i> ${file.name}
+                    </div>`
+                ).join('');
+                
+                this.uploadStatus.innerHTML = `
+                    <div class="status info">
+                        <strong>Selected Files:</strong><br>${fileList}
+                    </div>
+                `;
+            }
+
+            async uploadDocuments() {
+                if (!this.selectedFiles || this.selectedFiles.length === 0) {
+                    this.showStatus('Please select files first', 'error');
+                    return;
+                }
+
+                this.uploadBtn.disabled = true;
+                this.uploadBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Processing...';
+
+                try {
+                    for (const file of this.selectedFiles) {
+                        const formData = new FormData();
+                        formData.append('file', file);
+
+                        const response = await fetch('/upload', {
+                            method: 'POST',
+                            body: formData
+                        });
+
+                        const result = await response.json();
+
+                        if (result.error) {
+                            this.showStatus(`Error processing ${file.name}: ${result.error}`, 'error');
+                        } else {
+                            this.showStatus(`Successfully processed ${file.name}`, 'success');
+                        }
+                    }
+
+                    // Reload documents list
+                    this.loadDocuments();
+                    
+                    // Reset form
+                    this.selectedFiles = null;
+                    this.fileInput.value = '';
+                    this.uploadBtn.innerHTML = '<i class="fas fa-upload"></i> Process Documents';
+                    this.uploadBtn.disabled = true;
+                    this.uploadStatus.innerHTML = '';
+
+                } catch (error) {
+                    this.showStatus(`Upload error: ${error.message}`, 'error');
+                } finally {
+                    this.uploadBtn.disabled = false;
+                }
+            }
+
+            async loadDocuments() {
+                try {
+                    const response = await fetch('/documents');
+                    const result = await response.json();
+
+                    if (result.documents && result.documents.length > 0) {
+                        const documentsHtml = result.documents.map(doc => `
+                            <div class="document-item">
+                                <div class="document-info">
+                                    <div class="document-name">${doc.filename}</div>
+                                    <div class="document-meta">${doc.chunks} chunks processed</div>
+                                </div>
+                            </div>
+                        `).join('');
+
+                        this.documentsContainer.innerHTML = documentsHtml;
+                    } else {
+                        this.documentsContainer.innerHTML = '<p style="color: #718096; font-style: italic;">No documents uploaded yet</p>';
+                    }
+                } catch (error) {
+                    console.error('Error loading documents:', error);
+                }
+            }
+
+            async askQuestion() {
+                const question = this.questionInput.value.trim();
+                if (!question) {
+                    this.showSearchStatus('Please enter a question', 'error');
+                    return;
+                }
+
+                this.searchBtn.disabled = true;
+                this.searchBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Searching...';
+                this.loading.style.display = 'block';
+
+                // Add user message to chat
+                this.addMessage('user', question);
+
+                try {
+                    const formData = new FormData();
+                    formData.append('query', question);
+
+                    const response = await fetch('/search', {
+                        method: 'POST',
+                        body: formData
+                    });
+
+                    const result = await response.json();
+
+                    if (result.error) {
+                        this.addMessage('assistant', `Error: ${result.error}`);
+                        this.showSearchStatus('Search failed', 'error');
+                    } else {
+                        this.addMessage('assistant', result.answer, result.sources);
+                        this.showSearchStatus('Search completed successfully', 'success');
+                    }
+
+                } catch (error) {
+                    this.addMessage('assistant', `Error: ${error.message}`);
+                    this.showSearchStatus('Search failed', 'error');
+                } finally {
+                    this.searchBtn.disabled = false;
+                    this.searchBtn.innerHTML = '<i class="fas fa-search"></i> Ask Question';
+                    this.loading.style.display = 'none';
+                    this.questionInput.value = '';
+                }
+            }
+
+            addMessage(type, content, sources = null) {
+                const messageDiv = document.createElement('div');
+                messageDiv.className = `message ${type}`;
+                
+                const timestamp = new Date().toLocaleTimeString();
+                
+                let messageHtml = `<div class="timestamp">${timestamp}</div><div>${content}</div>`;
+                
+                if (sources && sources.length > 0) {
+                    const limitedSources = sources.slice(0, 3);
+                    const sourcesHtml = limitedSources.map(source => `
+                        <div class="source-item">
+                            <div class="filename">${source.filename}</div>
+                            <div class="page">Page: ${source.page}</div>
+                            <div class="preview">${source.content_preview}</div>
+                        </div>
+                    `).join('');
+                    
+                    messageHtml += `
+                        <div class="sources">
+                            <h4><i class="fas fa-link"></i> Sources:</h4>
+                            ${sourcesHtml}
+                        </div>
+                    `;
+                }
+                
+                messageDiv.innerHTML = messageHtml;
+                this.chatMessages.appendChild(messageDiv);
+                
+                // Scroll to bottom
+                this.chatMessages.scrollTop = this.chatMessages.scrollHeight;
+            }
+
+            showStatus(message, type) {
+                this.uploadStatus.innerHTML = `<div class="status ${type}">${message}</div>`;
+            }
+
+            showSearchStatus(message, type) {
+                this.searchStatus.innerHTML = `<div class="status ${type}">${message}</div>`;
+                setTimeout(() => {
+                    this.searchStatus.innerHTML = '';
+                }, 5000);
+            }
+        }
+
+        // Initialize the app when the page loads
+        document.addEventListener('DOMContentLoaded', () => {
+            new DocumentSearchApp();
+        });
+    </script>
+</body>
+</html> 
